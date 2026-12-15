@@ -1,8 +1,8 @@
 # Pain't
 
-A deeply unhelpful retro paint program. Fart pencil, drunk brush, wrong eraser, dynamite, a swattable fly, gravity, achievements, and Duckworth, a judgmental duck who will also appraise your art.
+A deeply unhelpful retro paint program. Fart pencil, drunk brush, wrong eraser, dynamite, a swattable fly, gravity, achievements, a disco mode with fart bass, and Duckworth, a judgmental duck who will also appraise your art.
 
-It's a single static file (`index.html`) with no build step and no dependencies beyond Google Fonts. All sounds are synthesized in the browser with the Web Audio API.
+It's a single static file (`index.html`) with no build step and no dependencies beyond Google Fonts. All sounds are synthesized in the browser with the Web Audio API, including seven species of fart, each rendered sample by sample from a pulse-train model, and the disco track.
 
 ## Run it
 
