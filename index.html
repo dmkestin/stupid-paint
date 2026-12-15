@@ -1,0 +1,1231 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Pain't</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Comic+Neue:wght@400;700&display=swap">
+<style>
+/* Layout: one beveled 1995-era window on a teal desktop. Toolbox left, canvas center, palette + status bar below. Deliberately single-theme. */
+:root{
+  --desk:#008080; --chrome:#c0c0c0; --hi:#ffffff; --mid:#dfdfdf; --lo:#808080; --dk:#000000;
+  --title1:#000080; --title2:#1084d0; --title-fg:#ffffff;
+  --ink:#000000; --paper:#ffffff; --tip:#ffffe1; --well:#808080;
+  --bsod-bg:#0000aa; --bsod-fg:#ffffff; --bsod-hi:#aaaaaa;
+  --ui:Tahoma, Verdana, "Segoe UI", sans-serif;
+  --pix:"Pixelify Sans", "Courier New", monospace;
+  --comic:"Comic Neue", "Comic Sans MS", "Chalkboard SE", cursive;
+  --mono:"Courier New", Courier, monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{background:var(--desk);color:var(--ink);font-family:var(--ui);font-size:13px;padding-inline:16px;padding-block:16px}
+button{font:inherit;color:var(--ink)}
+button:focus-visible{outline:1px dotted var(--ink);outline-offset:-4px}
+
+.bevel-out{background:var(--chrome);box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--lo),inset 2px 2px var(--mid)}
+.bevel-in{box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--lo),inset -2px -2px var(--mid),inset 2px 2px var(--dk)}
+.pressed{background:var(--mid);box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--lo),inset -2px -2px var(--mid),inset 2px 2px var(--dk)}
+
+.window{max-width:1180px;margin-inline:auto;padding:3px;display:flex;flex-direction:column;--a:1}
+.titlebar{display:flex;align-items:center;gap:6px;padding:3px 3px 3px 6px;background:linear-gradient(90deg,var(--title1),var(--title2));color:var(--title-fg);font-family:var(--pix);font-weight:600;font-size:15px;user-select:none;position:relative}
+.titlebar .name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-btn{width:22px;height:20px;border:0;padding:0;font-family:var(--pix);font-size:14px;line-height:1;cursor:pointer;flex:none;transition:transform .15s}
+.tb-btn:active{box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--dk)}
+
+.menubar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:2px;position:relative;z-index:5}
+.menu{position:relative}
+.menu>button{background:none;border:0;padding:3px 8px;cursor:pointer}
+.menu>button:hover,.menu>button[aria-expanded="true"]{background:var(--title1);color:var(--title-fg)}
+.dropdown{position:absolute;top:100%;left:0;min-width:230px;padding:3px;display:flex;flex-direction:column}
+.dropdown button{background:none;border:0;text-align:left;padding:4px 20px;cursor:pointer;display:flex;justify-content:space-between;gap:16px;white-space:nowrap}
+.dropdown button:hover,.dropdown button:focus-visible{background:var(--title1);color:var(--title-fg)}
+.dropdown .kbd{opacity:.7}
+.dropdown hr{border:0;border-top:1px solid var(--lo);border-bottom:1px solid var(--hi);margin:3px 2px}
+.spacer{flex:1}
+.mute{border:0;padding:3px 10px;cursor:pointer}
+
+.workspace{display:flex;gap:4px;padding:4px 2px;min-height:0}
+.toolbox{flex:none;width:68px;padding:4px;display:flex;flex-direction:column;gap:6px;align-self:flex-start}
+.tools{display:grid;grid-template-columns:repeat(2,1fr);gap:2px}
+.tool{aspect-ratio:1;border:0;padding:0;font-size:20px;cursor:pointer;display:grid;place-items:center;line-height:1}
+.tool[aria-pressed="true"]{background:var(--mid);box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--lo),inset -2px -2px var(--mid),inset 2px 2px var(--dk)}
+.toolname{font-family:var(--pix);font-size:12px;line-height:1.15;text-align:center;padding:4px 2px;background:var(--paper);min-height:3.6em;display:grid;place-items:center;text-wrap:balance}
+
+.stage{flex:1;min-width:0;background:var(--well);padding:8px;position:relative;overflow:hidden}
+.sheet{position:relative;width:min(960px,100%);box-shadow:3px 3px 0 rgba(0,0,0,.35)}
+#canvas{display:block;width:100%;height:auto;background:var(--paper);touch-action:none;cursor:crosshair}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.text-entry{position:absolute;transform:translate(-4px,-50%);width:min(260px,70%);font:700 16px var(--comic);background:var(--tip);border:1px dashed var(--dk);padding:4px 6px;z-index:3}
+.stage.dropping{outline:3px dashed var(--title-fg);outline-offset:-8px}
+
+.duck{position:absolute;right:12px;bottom:10px;display:flex;align-items:flex-end;gap:6px;max-width:min(320px,70%);pointer-events:none}
+.bubble{background:var(--tip);border:1px solid var(--dk);padding:8px 10px;font-family:var(--comic);font-weight:700;font-size:14px;line-height:1.25;border-radius:10px 10px 0 10px;box-shadow:2px 2px 0 rgba(0,0,0,.4);pointer-events:auto}
+.bubble[hidden]{display:none!important}
+.duckbtn{pointer-events:auto;font-size:44px;line-height:1;background:none;border:0;cursor:pointer;padding:0;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.35));transition:transform .12s}
+.duckbtn:hover{transform:rotate(-12deg) scale(1.08)}
+
+.palette-row{display:flex;gap:8px;padding:4px 2px;align-items:center;flex-wrap:wrap}
+.current{width:44px;height:44px;padding:6px;flex:none}
+.current div{width:100%;height:100%;border:1px solid var(--dk)}
+.current-label{font-family:var(--pix);font-size:13px;width:150px;min-width:0}
+.current-label b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.group{display:flex;flex-direction:column;gap:2px;font-family:var(--pix);font-size:12px}
+.sizes{display:flex;gap:2px}
+.size{border:0;width:44px;height:26px;padding:0;cursor:pointer;display:grid;place-items:center}
+.size i{display:block;width:26px;background:var(--ink);border-radius:9px}
+.size[aria-pressed="true"]{background:var(--mid);box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--lo),inset -2px -2px var(--mid),inset 2px 2px var(--dk)}
+.mix{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 4px;cursor:pointer;height:28px}
+.mix input{width:24px;height:20px;padding:0;border:0;background:none;cursor:pointer}
+.swatches{display:grid;grid-template-columns:repeat(14,22px);grid-auto-rows:22px;gap:2px}
+.sw{border:0;padding:3px;cursor:pointer}
+.sw span{display:block;width:100%;height:100%;border:1px solid var(--lo)}
+
+.status{display:flex;gap:2px;padding-top:2px;font-size:12px;flex-wrap:wrap}
+.status>div{padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.status .msg{flex:1 1 260px;min-width:0}
+
+/* dialog */
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:16px;z-index:50;background:rgba(0,0,0,.08)}
+.dialog{width:min(420px,100%);max-height:100%;overflow:auto;padding:3px}
+.dialog.wide{width:min(640px,100%)}
+.dlg-body{display:flex;gap:14px;padding:16px 14px 8px;align-items:flex-start}
+.dlg-icon{font-size:34px;line-height:1;flex:none}
+.dlg-text{flex:1;min-width:0;line-height:1.45}
+.dlg-text p{margin:0 0 8px}
+.dlg-text img{display:block;width:100%;border:1px solid var(--dk);margin-top:6px}
+.progress{height:20px;padding:3px;margin-top:6px;background:var(--paper)}
+.progress div{height:100%;width:0;background:repeating-linear-gradient(90deg,var(--title1) 0 10px,transparent 10px 12px)}
+.dlg-btns{display:flex;justify-content:center;gap:10px;padding:8px 10px 12px;flex-wrap:wrap}
+.dlg-btns button{min-width:84px;padding:5px 12px;border:0;cursor:pointer;transition:transform .18s}
+.report{width:100%;border-collapse:collapse;font-size:12px;background:var(--paper);margin-top:4px}
+.report th,.report td{border:1px solid var(--lo);padding:4px 6px;text-align:left;vertical-align:top}
+.report th{width:42%;font-weight:600;background:var(--mid)}
+.report .val{font-family:var(--pix);font-size:18px}
+.report-wrap{overflow-x:auto}
+.achs{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.achs li{display:flex;gap:8px;align-items:baseline;padding:4px 6px;background:var(--paper)}
+.achs li.locked{opacity:.55}
+.achs li span:first-child{flex:none;width:1.4em}
+
+/* achievement toast */
+.toast{position:fixed;top:calc(env(safe-area-inset-top, 0px) + 12px);right:16px;width:min(300px,calc(100% - 32px));z-index:60;padding:3px;animation:toastIn .35s ease-out}
+.toast-body{display:flex;gap:10px;align-items:center;padding:10px}
+.toast-body .trophy{font-size:30px;line-height:1}
+.toast-body b{display:block;font-family:var(--pix);font-size:16px}
+@keyframes toastIn{from{transform:translateX(120%)}to{transform:none}}
+
+/* blue screen */
+.bsod{position:fixed;inset:0;z-index:100;background:var(--bsod-bg);color:var(--bsod-fg);font-family:var(--mono);font-size:16px;line-height:1.5;display:grid;place-items:center;padding:24px 16px;cursor:none}
+.bsod-inner{max-width:640px}
+.bsod-title{display:table;margin:0 auto 18px;background:var(--bsod-hi);color:var(--bsod-bg);padding:0 8px;font-weight:700}
+.bsod p{margin:0 0 16px}
+.bsod .center{text-align:center}
+.blink{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+@keyframes shake{
+  0%,100%{transform:none}
+  10%{transform:translate(calc(var(--a)*-9px),calc(var(--a)*5px)) rotate(calc(var(--a)*-.7deg))}
+  25%{transform:translate(calc(var(--a)*8px),calc(var(--a)*-6px)) rotate(calc(var(--a)*.6deg))}
+  40%{transform:translate(calc(var(--a)*-6px),calc(var(--a)*3px))}
+  55%{transform:translate(calc(var(--a)*5px),calc(var(--a)*4px)) rotate(calc(var(--a)*.3deg))}
+  70%{transform:translate(calc(var(--a)*-3px),calc(var(--a)*-2px))}
+  85%{transform:translate(calc(var(--a)*2px),calc(var(--a)*1px))}
+}
+.shake{animation:shake .6s ease-out}
+@keyframes squish{0%,100%{transform:none}30%{transform:scale(1.04,.9)}60%{transform:scale(.97,1.05)}}
+.squish{animation:squish .45s ease-out}
+@keyframes mini{0%,100%{transform:none}40%,60%{transform:scale(.05) translateY(60vh);opacity:.3}}
+.minimizing{animation:mini 1.2s ease-in-out}
+@media (prefers-reduced-motion:reduce){.window,.window *,.toast,.blink{animation:none!important;transition:none!important}}
+
+@media (max-width:720px){
+  .workspace{flex-direction:column}
+  .toolbox{width:100%;flex-direction:row;align-items:stretch}
+  .tools{grid-template-columns:repeat(7,1fr);flex:1}
+  .tool{aspect-ratio:auto;height:36px;font-size:18px}
+  .toolname{width:84px;flex:none;min-height:0}
+  .stage{padding:6px}
+  .duckbtn{font-size:34px}
+  .bubble{font-size:12.5px}
+  .current-label{width:auto;flex:1}
+  .swatches{grid-template-columns:repeat(14,minmax(0,1fr));grid-auto-rows:20px;flex:1 1 100%}
+}
+</style>
+
+<div class="window bevel-out" id="win">
+  <div class="titlebar">
+    <span class="name" id="docname">untitled_FINAL_final2.bmp - Pain't</span>
+    <button class="tb-btn bevel-out" id="btnMin" aria-label="Minimize">_</button>
+    <button class="tb-btn bevel-out" id="btnMax" aria-label="Maximize">□</button>
+    <button class="tb-btn bevel-out" id="btnClose" aria-label="Close">×</button>
+  </div>
+
+  <nav class="menubar" id="menubar">
+    <div class="menu"><button aria-expanded="false" aria-haspopup="true">File</button>
+      <div class="dropdown bevel-out" hidden>
+        <button data-act="newCalm">New <span class="kbd">(sensible)</span></button>
+        <button data-act="new">New <span class="kbd">(nuclear)</span></button>
+        <button data-act="open">Open Image… <span class="kbd">or paste/drop</span></button>
+        <button data-act="save">Save <span class="kbd">Ctrl+S</span></button>
+        <hr>
+        <button data-act="exit">Exit</button>
+      </div></div>
+    <div class="menu"><button aria-expanded="false" aria-haspopup="true">Edit</button>
+      <div class="dropdown bevel-out" hidden>
+        <button data-act="undo">Undo <span class="kbd">Ctrl+Z (80% reliable)</span></button>
+        <button data-act="redo">Redo <span class="kbd">Ctrl+Y</span></button>
+      </div></div>
+    <div class="menu"><button aria-expanded="false" aria-haspopup="true">View</button>
+      <div class="dropdown bevel-out" hidden>
+        <button data-act="melt">Melt</button>
+        <button data-act="quake">Earthquake</button>
+        <button data-act="saver">Screensaver</button>
+      </div></div>
+    <div class="menu"><button aria-expanded="false" aria-haspopup="true">Image</button>
+      <div class="dropdown bevel-out" hidden>
+        <button data-act="gravity">Enable Gravity</button>
+        <button data-act="invert">Invert Colors</button>
+        <button data-act="stacheall">Mustache Everything</button>
+        <button data-act="carpet">Carpet Bomb</button>
+        <hr>
+        <button data-act="appraise">Get Appraisal…</button>
+      </div></div>
+    <div class="menu"><button aria-expanded="false" aria-haspopup="true">Help</button>
+      <div class="dropdown bevel-out" hidden>
+        <button data-act="help">Help Topics</button>
+        <button data-act="achievements">Achievements</button>
+        <button data-act="about">About Pain't</button>
+      </div></div>
+    <div class="spacer"></div>
+    <button class="mute bevel-out" id="mute" aria-pressed="false">Sound: ON</button>
+  </nav>
+
+  <div class="workspace">
+    <div class="toolbox bevel-out">
+      <div class="tools" id="tools" role="toolbar" aria-label="Tools"></div>
+      <div class="toolname bevel-in" id="toolname">Fart Pencil</div>
+    </div>
+    <div class="stage bevel-in" id="stage">
+      <div class="sheet" id="sheet">
+        <canvas id="canvas" width="960" height="600" aria-label="Drawing canvas"></canvas>
+        <canvas id="fx" width="960" height="600" aria-hidden="true"></canvas>
+      </div>
+      <div class="duck">
+        <div class="bubble" id="bubble">Hi! I'm Duckworth. It looks like you're trying to make art. Would you like me to stop you?</div>
+        <button class="duckbtn" id="duck" aria-label="Duckworth, your unhelpful assistant">🦆</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="palette-row">
+    <div class="current bevel-in"><div id="curSwatch" style="background:#000"></div></div>
+    <div class="current-label">Current color<b id="curName">Void</b></div>
+    <div class="group">Thickness
+      <div class="sizes" id="sizes" role="group" aria-label="Thickness"></div>
+    </div>
+    <label class="mix bevel-out" for="mix"><input type="color" id="mix" value="#ff7f27"> Mix your own</label>
+    <div class="swatches" id="swatches"></div>
+  </div>
+
+  <div class="status">
+    <div class="msg bevel-in" id="msg">Click a tool. Any tool. They're all bad.</div>
+    <div class="bevel-in" id="coords">x 0.0, y 0.0 bananas</div>
+    <div class="bevel-in" id="fartc">Farts: 0</div>
+    <div class="bevel-in" id="mood">Mood: Moist</div>
+  </div>
+</div>
+
+<input type="file" id="fileIn" accept="image/*" hidden>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="dialog bevel-out" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <div class="titlebar"><span class="name" id="dlgTitle">Pain't</span><button class="tb-btn bevel-out" id="dlgX" aria-label="Close dialog">×</button></div>
+    <div class="dlg-body"><div class="dlg-icon" id="dlgIcon">⚠️</div><div class="dlg-text" id="dlgText"></div></div>
+    <div class="dlg-btns" id="dlgBtns"></div>
+  </div>
+</div>
+
+<div class="toast bevel-out" id="toast" hidden role="status">
+  <div class="titlebar"><span class="name" id="toastHead">Achievement unlocked</span></div>
+  <div class="toast-body"><span class="trophy">🏆</span><div><b id="toastName"></b><span id="toastDesc"></span></div></div>
+</div>
+
+<div class="bsod" id="bsod" hidden>
+  <div class="bsod-inner">
+    <span class="bsod-title">PAIN'T</span>
+    <p>A fatal exception 0E has occurred at 0028:C0FFEE in VXD FART(01) + 0000BEA5. The current application will be terminated.</p>
+    <p>* Cause: too many explosions (<span id="bsodN">15</span>). Your computer has filed a noise complaint.<br>
+    * Press any key to pretend this didn't happen.<br>
+    * Press CTRL+ALT+DEL to lose all your art. Same as usual, really.</p>
+    <p class="center">Press any key to continue <span class="blink">_</span></p>
+  </div>
+</div>
+
+<script>
+(() => {
+const W = 960, H = 600;
+const main = document.getElementById('canvas'), fxc = document.getElementById('fx');
+const c = main.getContext('2d', { willReadFrequently: true }), f = fxc.getContext('2d');
+const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; const tc = tmp.getContext('2d');
+const $ = id => document.getElementById(id);
+const R = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const money = v => v.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const win = $('win');
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+};
+
+let color = '#000000', tool = 'pencil', muted = false, farts = 0, sizeIdx = 0;
+let explosions = 0, mustaches = 0, ducksSprayed = 0, dirty = false;
+const SIZES = [{ name: 'Twig', w: 3 }, { name: 'Sausage', w: 9 }, { name: 'Log', w: 20 }];
+const sz = () => SIZES[sizeIdx].w;
+
+/* ---------------- AUDIO (all synthesized, no files) ---------------- */
+let ac = null, master = null, noiseBuf = null;
+function audio() {
+  if (muted) return null;
+  if (!ac) {
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = 0.55; master.connect(ac.destination);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { ac = null; return null; }
+  }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function noise(a) { const s = a.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s; }
+
+function fart(len = 1) {
+  farts++; $('fartc').textContent = 'Farts: ' + farts;
+  if (farts === 50) ach('wind');
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, dur = R(0.15, 0.45) * len + 0.06;
+  const base = R(55, 115);
+  const o = a.createOscillator(); o.type = 'sawtooth';
+  o.frequency.setValueAtTime(base * R(1, 1.5), t);
+  o.frequency.linearRampToValueAtTime(base * R(0.55, 0.9), t + dur);
+  const lfo = a.createOscillator(); lfo.type = 'square'; lfo.frequency.value = R(16, 40);
+  const lg = a.createGain(); lg.gain.value = base * R(0.25, 0.55); lfo.connect(lg); lg.connect(o.frequency);
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = R(240, 560); lp.Q.value = R(3, 10);
+  const n = noise(a), bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = R(140, 320); bp.Q.value = 1.2;
+  const ng = a.createGain(); ng.gain.value = 0.4; n.connect(bp); bp.connect(ng); ng.connect(lp);
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.02);
+  g.gain.setValueAtTime(0.9, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(lp); lp.connect(g); g.connect(master);
+  [o, lfo, n].forEach(s => { s.start(t); s.stop(t + dur + 0.05); });
+}
+function boom(big = 1) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, dur = 1.5 * big;
+  const n = noise(a), lp = a.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(4500, t); lp.frequency.exponentialRampToValueAtTime(70, t + dur);
+  const ws = a.createWaveShaper(), cv = new Float32Array(256);
+  for (let i = 0; i < 256; i++) cv[i] = Math.tanh((i / 128 - 1) * 5); ws.curve = cv;
+  const g = a.createGain(); g.gain.setValueAtTime(1.3 * Math.min(1, big), t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  n.connect(lp); lp.connect(ws); ws.connect(g); g.connect(master);
+  const o = a.createOscillator(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(26, t + 0.7);
+  const og = a.createGain(); og.gain.setValueAtTime(1.3 * Math.min(1, big), t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+  o.connect(og); og.connect(master);
+  n.start(t); n.stop(t + dur); o.start(t); o.stop(t + 1);
+}
+function tone(type, f0, f1, dur, vol = 0.3, delay = 0, band) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + dur);
+  const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  let node = o; if (band) { const b = a.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = band; b.Q.value = 4; o.connect(b); node = b; }
+  node.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.03);
+}
+const quack = () => { tone('sawtooth', 640, 380, 0.13, 0.6, 0, 1100); tone('sawtooth', 600, 350, 0.17, 0.6, 0.16, 1100); };
+const glug = () => { for (let i = 0; i < 6; i++) tone('sine', R(170, 260), R(420, 760), 0.09, 0.45, i * 0.1); };
+const burp = () => tone('sawtooth', 100, 68, 0.55, 0.7, 0, 320);
+const slide = () => tone('sine', 1400, 160, 1.7, 0.35);
+const ding = () => { tone('square', 880, 880, 0.12, 0.12); tone('square', 660, 660, 0.22, 0.12, 0.13); };
+const squeak = () => tone('sine', 1700, 2400, 0.06, 0.1);
+const hmm = () => tone('triangle', 175, 140, 0.45, 0.45);
+const siren = () => { for (let i = 0; i < 3; i++) tone('sawtooth', 420, 820, 0.38, 0.18, i * 0.4, 900); };
+const fanfare = () => [523, 659, 784, 1047].forEach((fq, i) => tone('square', fq, fq, i === 3 ? 0.3 : 0.11, 0.08, i * 0.09));
+const beep = () => { tone('square', 1320, 1320, 0.07, 0.08); tone('square', 1760, 1760, 0.09, 0.08, 0.1); };
+function boing() {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, o = a.createOscillator(); o.frequency.value = 200;
+  const l = a.createOscillator(); l.frequency.value = 13; const lg = a.createGain();
+  lg.gain.setValueAtTime(110, t); lg.gain.exponentialRampToValueAtTime(1, t + 0.8); l.connect(lg); lg.connect(o.frequency);
+  const g = a.createGain(); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+  o.connect(g); g.connect(master); o.start(t); l.start(t); o.stop(t + 0.85); l.stop(t + 0.85);
+}
+function hiss(d) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, n = noise(a), hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4500;
+  const g = a.createGain(); g.gain.setValueAtTime(0.13, t); g.gain.setValueAtTime(0.13, t + d - 0.03); g.gain.linearRampToValueAtTime(0, t + d);
+  n.connect(hp); hp.connect(g); g.connect(master); n.start(t); n.stop(t + d);
+}
+function slap() {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, n = noise(a), lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+  const g = a.createGain(); g.gain.setValueAtTime(1.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  n.connect(lp); lp.connect(g); g.connect(master); n.start(t); n.stop(t + 0.15);
+}
+function startBuzz() {
+  const a = audio(); if (!a) return null;
+  const t = a.currentTime, o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 225;
+  const l = a.createOscillator(); l.frequency.value = 7; const lg = a.createGain(); lg.gain.value = 28; l.connect(lg); lg.connect(o.frequency);
+  const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 1;
+  const g = a.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07, t + 0.4);
+  let out = g, pan = null;
+  if (a.createStereoPanner) { pan = a.createStereoPanner(); g.connect(pan); out = pan; }
+  o.connect(bp); bp.connect(g); out.connect(master); o.start(t); l.start(t);
+  return { o, l, g, pan };
+}
+function stopBuzz(b) {
+  if (!b || !ac) return;
+  const t = ac.currentTime; b.g.gain.cancelScheduledValues(t); b.g.gain.setValueAtTime(b.g.gain.value, t); b.g.gain.linearRampToValueAtTime(0, t + 0.1);
+  b.o.stop(t + 0.15); b.l.stop(t + 0.15);
+}
+
+/* ---------------- UI: status, duck, mood ---------------- */
+const MOODS = ['Moist', 'Unwell', 'Concerned', 'Thriving', 'Legally Distinct', 'Crunchy', 'Haunted', 'Damp', 'Sponsored', 'Feral'];
+function say(m) { $('msg').textContent = m; $('mood').textContent = 'Mood: ' + pick(MOODS); }
+let bubbleTimer = 0;
+function duck(line) {
+  const b = $('bubble'); b.textContent = line; b.hidden = false;
+  clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => { b.hidden = true; }, 6500);
+}
+const DUCK = [
+  "I'm a duck. I have no hands and I'd still do better.",
+  "Bold choice. Wrong, but bold.",
+  "That's either a horse or a cry for help.",
+  "Every pixel you place was happy before you got here.",
+  "My lawyer says I can't comment on that brushstroke.",
+  "Have you tried turning your art off and on again?",
+  "I've seen better composition in a microwave burrito.",
+  "Is it finished? Please say it's finished.",
+  "Respectfully: no.",
+  "The museum called. They said 'please don't'.",
+  "Try the dynamite. Trust me.",
+  "Have you considered getting it appraised? It's under Image. Brace yourself.",
+  "I secretly autosave your work. Don't tell anyone. Especially the Save button.",
+];
+const TOOLS = [
+  { id: 'pencil',   icon: '✏️', name: 'Fart Pencil',      line: "The Fart Pencil. Every stroke is a little gift to the room." },
+  { id: 'brush',    icon: '🍸', name: 'Drunk Brush',      line: "Drunk Brush has had four margaritas and believes in you." },
+  { id: 'rect',     icon: '▭',  name: 'Sober Rectangle',  line: "The Sober Rectangle works perfectly. I find that suspicious." },
+  { id: 'noodle',   icon: '🍝', name: 'Noodle Line',      line: "Straight lines are a government conspiracy." },
+  { id: 'bucket',   icon: '🪣', name: 'Bucket of Regret', line: "The Bucket of Regret fills things. It also spills. It's a bucket." },
+  { id: 'eraser',   icon: '🧽', name: 'Wrong Eraser',     line: "The eraser works great. Just not where you're pointing." },
+  { id: 'text',     icon: '💬', name: 'Autocorrect Text', line: "Type whatever you want. I'll fix it for you." },
+  { id: 'eyedrop',  icon: '🫳', name: 'Color Thief',      line: "The Color Thief steals any color off the canvas. Not admissible in court." },
+  { id: 'duck',     icon: '🦆', name: 'Duck Spray',       line: "Ah, my family. Spray responsibly." },
+  { id: 'stache',   icon: '🥸', name: 'Mustache Stamp',   line: "Everything is improved by a mustache. Everything." },
+  { id: 'vac',      icon: '🤖', name: 'Robo-Vac',         line: "Robo-Vac cleans your canvas. It has no idea what art is." },
+  { id: 'firework', icon: '🎆', name: 'Firework',         line: "Fireworks! Legal on this canvas only. The sparks paint as they fall." },
+  { id: 'dynamite', icon: '🧨', name: 'Dynamite',         line: "Ah yes. The editing tool." },
+  { id: 'nuke',     icon: '☢️', name: 'Clear Canvas',     line: "This is the Clear Canvas button. It's very thorough." },
+];
+const toolsEl = $('tools');
+TOOLS.forEach((t, i) => {
+  const b = document.createElement('button');
+  b.className = 'tool bevel-out'; b.textContent = t.icon; b.title = t.name + (i < 10 ? ` (${(i + 1) % 10})` : '');
+  b.setAttribute('aria-label', t.name); b.setAttribute('aria-pressed', t.id === tool);
+  b.addEventListener('click', () => setTool(t.id));
+  toolsEl.appendChild(b);
+});
+function setTool(id) {
+  cancelText();
+  tool = id; const t = TOOLS.find(x => x.id === id);
+  [...toolsEl.children].forEach((b, i) => b.setAttribute('aria-pressed', TOOLS[i].id === id));
+  $('toolname').textContent = t.name; duck(t.line); say(t.name + ' selected. God help us.');
+  fart(0.25);
+}
+
+const sizesEl = $('sizes');
+SIZES.forEach((s, i) => {
+  const b = document.createElement('button'); b.className = 'size bevel-out'; b.title = s.name; b.setAttribute('aria-label', s.name);
+  b.setAttribute('aria-pressed', i === sizeIdx);
+  const bar = document.createElement('i'); bar.style.height = [2, 6, 12][i] + 'px'; b.appendChild(bar);
+  b.addEventListener('click', () => {
+    sizeIdx = i; [...sizesEl.children].forEach((x, j) => x.setAttribute('aria-pressed', j === i));
+    say(`Thickness: ${s.name}.`); tone('sine', [900, 500, 220][i], [700, 380, 160][i], 0.12, 0.2);
+  });
+  sizesEl.appendChild(b);
+});
+
+const COLORS = [
+  ['#000000','Void'],['#7f7f7f','Wet Concrete'],['#880015','Ketchup Stain'],['#ed1c24','Angry Tomato'],['#ff7f27','Traffic Cone'],['#fff200','Hi-Vis Butter'],['#22b14c','Swamp Ogre'],
+  ['#00a2e8','Pool Chemical'],['#3f48cc','Bruise'],['#a349a4','Grape Soda'],['#b97a57','Gravy'],['#ffaec9','Ham'],['#ffc90e','Cheese Product'],['#efe4b0','Sad Beige'],
+  ['#ffffff','Nothing'],['#c3c3c3','Dad Sneaker'],['#b5e61d','Radioactive Pickle'],['#99d9ea','Expired Milk'],['#7092be','Office Carpet'],['#c8bfe7','Grandma Perfume'],['#6b4226','Mystery Meat'],
+  ['#f5deb3','Untoasted Toast'],['#40e0d0','Mall Fountain'],['#ff00ff','Magenta Emergency'],['#556b2f','Army Surplus'],['#d1105a','Raspberry Incident'],['#2f4f4f','Monday'],['#ffd700','Participation Trophy'],
+];
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgbHex = (r, g, b) => '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+function nearest(hex) {
+  const [r, g, b] = hexRgb(hex); let best = COLORS[0], bd = 1e9;
+  for (const col of COLORS) { const [r2, g2, b2] = hexRgb(col[0]); const d = (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2; if (d < bd) { bd = d; best = col; } }
+  return { name: best[1], dist: Math.sqrt(bd) };
+}
+function setColor(hex, name) { color = hex; $('curSwatch').style.background = hex; $('curName').textContent = name; $('curName').title = name; }
+const swEl = $('swatches');
+COLORS.forEach(([hex, name], i) => {
+  const b = document.createElement('button'); b.className = 'sw bevel-out'; b.title = name; b.setAttribute('aria-label', name);
+  const s = document.createElement('span'); s.style.background = hex; b.appendChild(s);
+  b.addEventListener('click', () => {
+    let j = i, note = '';
+    if (Math.random() < 0.18) { j = (i + (Math.random() < 0.5 ? -1 : 1) + COLORS.length) % COLORS.length; note = ' Close enough.'; }
+    setColor(COLORS[j][0], COLORS[j][1]);
+    say(`Color: ${COLORS[j][1]}.${note}`); tone('sine', R(500, 900), R(300, 500), 0.08, 0.15);
+  });
+  swEl.appendChild(b);
+});
+const ADJ = ['Haunted', 'Moist', 'Discount', 'Forbidden', 'Suburban', 'Expired', 'Lukewarm', 'Municipal', 'Deep-Fried', 'Emotional', 'Clearance', 'Damp'];
+const NOUN = ['Soup', 'Regret', 'Carpet', 'Pudding', 'Tuesday', 'Lagoon', 'Parking Lot', 'Ham', 'Sock', 'Casserole', 'Timeshare', 'Escalator'];
+$('mix').addEventListener('change', e => {
+  const name = `${pick(ADJ)} ${pick(NOUN)}`;
+  setColor(e.target.value, name); say(`You mixed "${name}". The paint store will not be taking returns.`); ach('mixer'); glug();
+});
+
+/* ---------------- history (real undo, mostly) + autosave ---------------- */
+let history = [], redoStack = [];
+function pushHistory() { history.push(c.getImageData(0, 0, W, H)); if (history.length > 20) history.shift(); redoStack = []; dirty = true; }
+setInterval(() => { if (dirty && !down) { dirty = false; store.set('paint-autosave', main.toDataURL('image/png')); } }, 4000);
+
+/* ---------------- achievements ---------------- */
+const ACH = {
+  wind: ['Wind Section', 'Produce 50 farts.'],
+  arson: ['Arsonist', 'Blow something up.'],
+  derby: ['Demolition Derby', 'Cause 10 explosions in one sitting.'],
+  mad: ['Mutually Assured Destruction', 'Clear the canvas the nuclear way.'],
+  gent: ['Gentleman', 'Apply 5 mustaches.'],
+  flies: ['Lord of the Flies', 'Swat a fly.'],
+  victim: ['Victim of Undo', 'Get betrayed by Undo.'],
+  shadow: ['Frequent Flyer', 'Save to the Shadow Realm.'],
+  dodge: ["Can't Catch Me", 'Chase the close button 5 times.'],
+  newton: ['Newton Was Right', 'Turn on gravity.'],
+  takeover: ['Hostile Takeover', 'Run 3 Robo-Vacs at once.'],
+  mai: ['Market Value', 'Get your art appraised.'],
+  mixer: ['Mixologist', 'Mix a custom color.'],
+  deface: ['Defacer', 'Bring in a real photo to ruin.'],
+  bsod: ['Fatal Exception', "Crash Pain't."],
+  sober: ['Suspiciously Competent', 'Draw a rectangle that is actually a rectangle.'],
+  auto: ['Autocorrected', 'Type something. Regret it.'],
+  sleep: ['Resting Its Eyes', 'Trigger the screensaver.'],
+};
+let got = new Set(); try { got = new Set(JSON.parse(store.get('paint-ach') || '[]')); } catch (e) {}
+let toastQ = [], toastBusy = false;
+function ach(id) {
+  if (got.has(id) || !ACH[id]) return; got.add(id); store.set('paint-ach', JSON.stringify([...got]));
+  toastQ.push(id); nextToast();
+}
+function nextToast() {
+  if (toastBusy || !toastQ.length) return; toastBusy = true;
+  const id = toastQ.shift(); $('toastHead').textContent = `Achievement unlocked (${got.size}/${Object.keys(ACH).length})`;
+  $('toastName').textContent = ACH[id][0]; $('toastDesc').textContent = ACH[id][1];
+  const t = $('toast'); t.hidden = false; fanfare();
+  setTimeout(() => { t.hidden = true; toastBusy = false; nextToast(); }, 3400);
+}
+
+/* ---------------- FX loop ---------------- */
+let parts = [], bombs = [], rockets = [], vacs = [], flash = 0, preview = null, raf = 0, melting = 0, quaking = 0, gravity = 0, fly = null, saver = null;
+function kick() { if (!raf) raf = requestAnimationFrame(loop); }
+function loop() {
+  raf = 0; f.clearRect(0, 0, W, H);
+  const now = performance.now();
+  if (melting > 0) { meltStep(); melting--; dirty = true; }
+  if (quaking > 0) { quakeStep(); quaking--; dirty = true; }
+  if (gravity > 0) { gravityStep(); gravityStep(); gravity--; dirty = true; if (!gravity) say('Gravity disabled. Everything is on the floor now. Like my standards.'); }
+  for (const b of bombs) {
+    if (now >= b.t) { b.done = true; b.fn(b.x, b.y); continue; }
+    const wob = Math.sin(now / 40) * 3;
+    f.save(); f.translate(b.x, b.y); f.rotate(wob * 0.03);
+    f.font = `${b.size}px serif`; f.textAlign = 'center'; f.textBaseline = 'middle'; f.fillText(b.icon, 0, 0); f.restore();
+    for (let i = 0; i < 4; i++) { f.fillStyle = pick(['#fff200', '#ff7f27', '#ffffff']); f.beginPath(); f.arc(b.x + b.size * 0.3 + R(-6, 6), b.y - b.size * 0.42 + R(-6, 6), R(1, 3), 0, 7); f.fill(); }
+    if (b.label) { f.font = '700 28px "Comic Neue", "Comic Sans MS", cursive'; f.fillStyle = '#ed1c24'; f.textAlign = 'center'; f.fillText(Math.ceil((b.t - now) / 1000), b.x, b.y + b.size * 0.9); }
+  }
+  bombs = bombs.filter(b => !b.done);
+  for (const r of rockets) {
+    r.y -= 9;
+    f.fillStyle = '#ff7f27'; f.fillRect(r.x - 2, r.y, 4, 12);
+    parts.push({ k: 'fire', x: r.x + R(-2, 2), y: r.y + 12, vx: R(-0.4, 0.4), vy: R(1, 2), g: 0, drag: 0.95, life: 12, max: 12, r: 2 });
+    if (r.y <= r.ty) { r.done = true; burst(r.x, r.ty, r.col); }
+  }
+  rockets = rockets.filter(r => !r.done);
+  for (const v of vacs) vacStep(v, now);
+  vacs = vacs.filter(v => v.life > 0);
+  if (vacs.length) dirty = true;
+  for (const p of parts) {
+    p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= p.drag; p.vy *= p.drag; p.life--;
+    const t = p.life / p.max;
+    if (p.k === 'fire') {
+      f.fillStyle = t > 0.72 ? '#fff7c2' : t > 0.48 ? '#ffb000' : t > 0.28 ? '#ff4b00' : `rgba(55,50,48,${t * 2.4})`;
+      f.beginPath(); f.arc(p.x, p.y, p.r * (1.7 - t), 0, 7); f.fill();
+    } else if (p.k === 'smoke') {
+      f.fillStyle = `rgba(70,66,62,${Math.min(0.55, t)})`; f.beginPath(); f.arc(p.x, p.y, p.r * (2.4 - t * 1.4), 0, 7); f.fill();
+    } else if (p.k === 'spark') {
+      f.fillStyle = p.c; f.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+      c.globalAlpha = 0.28; c.fillStyle = p.c; c.fillRect(p.x - 1, p.y - 1, 2, 2); c.globalAlpha = 1; dirty = true;
+    } else {
+      f.fillStyle = p.c; f.save(); f.translate(p.x, p.y); f.rotate(p.life * 0.3); f.fillRect(-p.r / 2, -p.r / 2, p.r, p.r); f.restore();
+    }
+  }
+  parts = parts.filter(p => p.life > 0 && p.y < H + 40);
+  if (fly) flyStep(now);
+  if (preview) preview(now);
+  if (flash > 0) { f.fillStyle = `rgba(255,255,235,${Math.min(1, flash)})`; f.fillRect(0, 0, W, H); flash -= 0.035; }
+  if (saver) saverStep(now);
+  if (parts.length || bombs.length || rockets.length || vacs.length || preview || flash > 0 || melting > 0 || quaking > 0 || gravity > 0 || fly || saver) kick();
+}
+function shake(a = 1) { win.style.setProperty('--a', a); win.classList.remove('shake'); void win.offsetWidth; win.classList.add('shake'); }
+win.addEventListener('animationend', () => win.classList.remove('shake', 'squish', 'minimizing'));
+
+function explode(x, y, big = 1) {
+  boom(big); shake(Math.min(2.5, big));
+  explosions++; ach('arson'); if (explosions === 10) ach('derby');
+  if (explosions % 15 === 0) setTimeout(bsod, 1300);
+  const r = 55 * big;
+  const sx = Math.max(0, x - r) | 0, sy = Math.max(0, y - r) | 0, sw = Math.min(W - sx, r * 2) | 0, sh = Math.min(H - sy, r * 2) | 0;
+  let px = null; if (sw > 0 && sh > 0) px = c.getImageData(sx, sy, sw, sh).data;
+  for (let i = 0; i < 45 * big; i++) {
+    let col = '#3a2a1a';
+    if (px) { const k = ((Math.random() * sh | 0) * sw + (Math.random() * sw | 0)) * 4; col = `rgb(${px[k]},${px[k + 1]},${px[k + 2]})`; }
+    const a = Math.random() * 6.283, s = R(3, 11) * Math.sqrt(big);
+    parts.push({ k: 'debris', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 4, g: 0.35, drag: 0.99, life: R(50, 90), max: 90, r: R(3, 8), c: col });
+  }
+  c.save(); c.fillStyle = '#ffffff'; c.beginPath();
+  for (let i = 0; i <= 24; i++) { const a = i / 24 * 6.283, rr = r * R(0.6, 0.95); c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  c.fill();
+  const g = c.createRadialGradient(x, y, 0, x, y, r * 1.35);
+  g.addColorStop(0, 'rgba(20,18,16,0.95)'); g.addColorStop(0.4, 'rgba(50,36,24,0.8)'); g.addColorStop(0.75, 'rgba(90,62,34,0.35)'); g.addColorStop(1, 'rgba(90,62,34,0)');
+  c.fillStyle = g; c.fillRect(x - r * 1.4, y - r * 1.4, r * 2.8, r * 2.8);
+  c.restore(); dirty = true;
+  for (let i = 0; i < 70 * big; i++) { const a = Math.random() * 6.283, s = R(0.5, 7) * Math.sqrt(big); parts.push({ k: 'fire', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: -0.04, drag: 0.93, life: R(22, 48), max: 48, r: R(6, 16) * Math.sqrt(big) }); }
+  for (let i = 0; i < 22 * big; i++) { parts.push({ k: 'smoke', x: x + R(-r / 2, r / 2), y: y + R(-r / 2, r / 2), vx: R(-0.8, 0.8), vy: R(-1.6, -0.3), g: 0, drag: 0.99, life: R(60, 110), max: 110, r: R(10, 22) * Math.sqrt(big) }); }
+  flash = Math.max(flash, 0.35 * big);
+  say(pick(['KABOOM. Nice.', 'Explosion successful. Art improved by 40%.', 'That was load-bearing.', 'Crater added. Very contemporary.', 'The neighbors have been notified.']));
+  kick();
+}
+function nuke(x, y) {
+  flash = 1.6; shake(3);
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+  explode(x, y, 3); flash = 1.6; ach('mad');
+  for (let i = 0; i < 90; i++) parts.push({ k: 'smoke', x: x + R(-14, 14), y: y - R(0, 30), vx: R(-0.3, 0.3), vy: R(-5, -1.5), g: 0.02, drag: 0.985, life: R(90, 150), max: 150, r: R(14, 26) });
+  for (let i = 0; i < 60; i++) { const a = R(3.4, 6.0); parts.push({ k: 'fire', x, y: y - 120, vx: Math.cos(a) * R(1, 5), vy: Math.sin(a) * R(0.5, 2) - 1.5, g: 0.01, drag: 0.97, life: R(50, 90), max: 90, r: R(12, 22) }); }
+  setTimeout(() => {
+    c.save(); c.fillStyle = '#7f7f7f'; c.font = '700 30px "Comic Neue", "Comic Sans MS", cursive'; c.textAlign = 'center';
+    c.fillText("it's fine. everything is fine.", W / 2, H - 40); c.restore(); dirty = true;
+  }, 1800);
+  say('Canvas cleared. Along with three counties.'); duck('I said thorough. I did not say proportionate.');
+}
+function burst(x, y, col) {
+  boom(0.35);
+  for (let i = 0; i < 8; i++) tone('square', R(2000, 4200), R(900, 1800), 0.03, 0.05, 0.25 + i * 0.06);
+  const cols = [col, pick(COLORS)[0], pick(COLORS)[0]];
+  for (let i = 0; i < 110; i++) {
+    const a = Math.random() * 6.283, s = R(1, 6.5);
+    parts.push({ k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 0.06, drag: 0.97, life: R(45, 85), max: 85, c: pick(cols) });
+  }
+  say(pick(['Ooooh.', 'Aaaaah.', 'The sparks are now part of your art. Permanently.']));
+}
+
+/* ---------------- whole-canvas effects ---------------- */
+function snapshot() { tc.clearRect(0, 0, W, H); tc.drawImage(main, 0, 0); }
+function meltStep() {
+  snapshot();
+  for (let k = 0; k < 40; k++) { const x = Math.random() * W | 0, w = R(4, 26) | 0, dy = R(1, 5) | 0; c.drawImage(tmp, x, 0, w, H - dy, x, dy, w, H - dy); }
+}
+function quakeStep() {
+  snapshot();
+  for (let k = 0; k < 6; k++) { const y = Math.random() * H | 0, h = R(6, 50) | 0, dx = R(-14, 14) | 0; c.fillStyle = '#ffffff'; c.fillRect(0, y, W, h); c.drawImage(tmp, 0, y, W, h, dx, y, W, h); }
+}
+// Falling-sand pass: every non-white pixel drops one row if there's room, or slides diagonally to pile up.
+function gravityStep() {
+  const img = c.getImageData(0, 0, W, H), u = new Uint32Array(img.data.buffer), WHITE = 0xffffffff;
+  const empty = v => (v & 0xff) > 238 && ((v >>> 8) & 0xff) > 238 && ((v >>> 16) & 0xff) > 238;
+  for (let y = H - 2; y >= 0; y--) {
+    const row = y * W, below = row + W, ltr = (y & 1) === 0;
+    for (let i = 0; i < W; i++) {
+      const x = ltr ? i : W - 1 - i, k = row + x, v = u[k];
+      if (empty(v)) continue;
+      if (empty(u[below + x])) { u[below + x] = v; u[k] = WHITE; continue; }
+      const nx = x + (Math.random() < 0.5 ? -1 : 1);
+      if (nx >= 0 && nx < W && empty(u[below + nx]) && Math.random() < 0.6) { u[below + nx] = v; u[k] = WHITE; }
+    }
+  }
+  c.putImageData(img, 0, 0);
+}
+function invert() { const img = c.getImageData(0, 0, W, H), d = img.data; for (let i = 0; i < d.length; i += 4) { d[i] = 255 - d[i]; d[i + 1] = 255 - d[i + 1]; d[i + 2] = 255 - d[i + 2]; } c.putImageData(img, 0, 0); }
+
+/* ---------------- Robo-Vac ---------------- */
+function vacStep(v, now) {
+  v.a += R(-0.09, 0.09);
+  let nx = v.x + Math.cos(v.a) * 2.7, ny = v.y + Math.sin(v.a) * 2.7, bumped = false;
+  if (nx < 20 || nx > W - 20) { v.a = Math.PI - v.a + R(-0.6, 0.6); bumped = true; }
+  if (ny < 20 || ny > H - 20) { v.a = -v.a + R(-0.6, 0.6); bumped = true; }
+  if (bumped) { if (now - v.lastBump > 400) { tone('square', 420, 300, 0.06, 0.07); v.lastBump = now; } nx = Math.max(20, Math.min(W - 20, nx)); ny = Math.max(20, Math.min(H - 20, ny)); }
+  v.x = nx; v.y = ny; v.life--;
+  c.fillStyle = '#ffffff'; c.beginPath(); c.arc(v.x, v.y, 17, 0, 7); c.fill();
+  f.save(); f.translate(v.x, v.y); f.rotate(v.a);
+  f.fillStyle = '#2b2b2b'; f.beginPath(); f.arc(0, 0, 19, 0, 7); f.fill();
+  f.strokeStyle = '#c3c3c3'; f.lineWidth = 3; f.beginPath(); f.arc(0, 0, 13, 0, 7); f.stroke();
+  f.fillStyle = (now / 300 | 0) % 2 ? '#22b14c' : '#b5e61d'; f.beginPath(); f.arc(11, 0, 3, 0, 7); f.fill();
+  f.restore();
+  if (v.life <= 0) { beep(); say(`Robo-Vac finished. It cleaned ${R(20, 95) | 0}% of your art and 0% of the floor.`); }
+}
+
+/* ---------------- the fly ---------------- */
+function spawnFly() {
+  if (fly || !overlay.hidden || saver || document.hidden) return;
+  const fromLeft = Math.random() < 0.5;
+  fly = { x: fromLeft ? -10 : W + 10, y: R(60, H - 60), vx: fromLeft ? 3 : -3, vy: 0, tx: R(100, W - 100), ty: R(80, H - 80), end: performance.now() + 15000, buzz: startBuzz() };
+  if (Math.random() < 0.6) duck('Is that a fly? Swat it! Click on it!');
+  kick();
+}
+function killFly() { if (!fly) return; stopBuzz(fly.buzz); fly = null; }
+function flyStep(now) {
+  if (Math.random() < 0.03) { fly.tx = R(40, W - 40); fly.ty = R(40, H - 40); }
+  if (now > fly.end) { fly.tx = fly.x < W / 2 ? -80 : W + 80; }
+  fly.vx += (fly.tx - fly.x) * 0.0025 + R(-0.9, 0.9); fly.vy += (fly.ty - fly.y) * 0.0025 + R(-0.9, 0.9);
+  const sp = Math.hypot(fly.vx, fly.vy); if (sp > 5.5) { fly.vx *= 5.5 / sp; fly.vy *= 5.5 / sp; }
+  fly.x += fly.vx; fly.y += fly.vy;
+  if (fly.buzz && fly.buzz.pan) fly.buzz.pan.pan.value = Math.max(-1, Math.min(1, fly.x / W * 2 - 1));
+  if (now > fly.end && (fly.x < -40 || fly.x > W + 40)) { killFly(); say('The fly got bored and left. Even the fly.'); return; }
+  const flap = Math.abs(Math.sin(now / 12));
+  f.save(); f.translate(fly.x, fly.y); f.scale(1.5, 1.5);
+  f.fillStyle = 'rgba(200,225,255,0.75)';
+  f.beginPath(); f.ellipse(-3, -4, 4, 2 + flap * 2, -0.5, 0, 7); f.fill();
+  f.beginPath(); f.ellipse(3, -4, 4, 2 + flap * 2, 0.5, 0, 7); f.fill();
+  f.fillStyle = '#111'; f.beginPath(); f.ellipse(0, 0, 5, 3.5, 0, 0, 7); f.fill();
+  f.fillStyle = '#880015'; f.beginPath(); f.arc(4, -1, 1.6, 0, 7); f.fill();
+  f.restore();
+}
+function swat() {
+  pushHistory();
+  const { x, y } = fly; killFly(); slap(); shake(0.4);
+  c.save();
+  c.fillStyle = 'rgba(136,0,21,0.75)'; for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(x + R(-12, 12), y + R(-12, 12), R(1.5, 4), 0, 7); c.fill(); }
+  c.strokeStyle = '#1a1a1a'; c.lineWidth = 1.2;
+  for (let i = 0; i < 6; i++) { const a = R(0, 6.28); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * R(7, 12), y + Math.sin(a) * R(7, 12)); c.stroke(); }
+  c.fillStyle = '#1a1a1a'; c.beginPath(); c.ellipse(x, y, 7, 4, R(0, 3), 0, 7); c.fill();
+  c.restore();
+  ach('flies'); say(pick(['SPLAT. Got him.', 'Fly neutralized. He had a family.', 'Swatted. That is now part of the art.']));
+  duck('Honestly the best thing on this canvas.');
+}
+(function scheduleFly() { setTimeout(() => { spawnFly(); scheduleFly(); }, R(35000, 70000)); })();
+setTimeout(spawnFly, 20000);
+
+/* ---------------- screensaver ---------------- */
+let lastAct = performance.now();
+function activity() {
+  lastAct = performance.now();
+  if (saver && lastAct - saver.started > 1200) { saver = null; say('Welcome back. Your art missed you. It did not.'); }
+}
+['pointermove', 'pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, activity, { passive: true }));
+function startSaver() {
+  if (saver) return;
+  saver = { started: performance.now(), ducks: Array.from({ length: 14 }, () => ({ x: R(0, W + 300), y: R(-250, H), s: R(1.4, 3.4), sz: R(24, 54) | 0, ph: R(0, 6) })) };
+  closeMenus(); ach('sleep'); kick();
+}
+function saverStep(now) {
+  f.fillStyle = 'rgba(0,0,40,0.78)'; f.fillRect(0, 0, W, H);
+  f.textAlign = 'center'; f.textBaseline = 'middle';
+  for (const d of saver.ducks) {
+    d.x -= d.s; d.y += d.s * 0.55;
+    if (d.x < -60 || d.y > H + 60) { d.x = W + R(20, 260); d.y = R(-200, H * 0.6); }
+    f.save(); f.translate(d.x, d.y); f.rotate(Math.sin(now / 180 + d.ph) * 0.18); f.font = `${d.sz}px serif`; f.fillText('🦆', 0, 0); f.restore();
+  }
+  f.fillStyle = '#ffffff'; f.font = '600 26px "Pixelify Sans", "Courier New", monospace';
+  f.fillText("Pain't is resting its eyes.", W / 2, H / 2 - 14);
+  f.font = '400 17px "Pixelify Sans", "Courier New", monospace';
+  f.fillText('Move the mouse to resume suffering.', W / 2, H / 2 + 18);
+}
+setInterval(() => { if (!saver && !down && overlay.hidden && $('bsod').hidden && performance.now() - lastAct > 60000) startSaver(); }, 2000);
+
+/* ---------------- blue screen ---------------- */
+function bsod() {
+  $('bsodN').textContent = explosions; $('bsod').hidden = false; ach('bsod');
+  closeDialog(); tone('square', 220, 220, 0.4, 0.15);
+}
+function dismissBsod() { if ($('bsod').hidden) return false; $('bsod').hidden = true; ding(); say('Rebooted. Nothing was learned.'); duck('That was your fault, by the way.'); return true; }
+$('bsod').addEventListener('pointerdown', dismissBsod);
+
+/* ---------------- drawing primitives ---------------- */
+function line(ctx, x0, y0, x1, y1, w, col) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+function mustache(ctx, x, y, s, col) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = col; ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-10, -14, -30, -12, -38, 2); ctx.bezierCurveTo(-46, 14, -58, 6, -60, -8);
+  ctx.bezierCurveTo(-58, 16, -34, 24, -20, 12); ctx.bezierCurveTo(-12, 5, -6, 7, 0, 9);
+  ctx.bezierCurveTo(6, 7, 12, 5, 20, 12); ctx.bezierCurveTo(34, 24, 58, 16, 60, -8);
+  ctx.bezierCurveTo(58, 6, 46, 14, 38, 2); ctx.bezierCurveTo(30, -12, 10, -14, 0, 0);
+  ctx.fill(); ctx.restore();
+}
+function addStache(x, y, s, col) { mustache(c, x, y, s, col); mustaches++; if (mustaches >= 5) ach('gent'); }
+function floodFill(x, y, hex) {
+  x = Math.max(0, Math.min(W - 1, x | 0)); y = Math.max(0, Math.min(H - 1, y | 0));
+  const img = c.getImageData(0, 0, W, H), d = img.data, i0 = (y * W + x) * 4;
+  const tr = d[i0], tg = d[i0 + 1], tb = d[i0 + 2], [fr, fg, fb] = hexRgb(hex);
+  if (Math.abs(tr - fr) + Math.abs(tg - fg) + Math.abs(tb - fb) < 12) return false;
+  const tol = 70, match = k => Math.abs(d[k] - tr) + Math.abs(d[k + 1] - tg) + Math.abs(d[k + 2] - tb) <= tol;
+  const seen = new Uint8Array(W * H), st = [x, y];
+  while (st.length) {
+    const py = st.pop(), px = st.pop();
+    let lx = px; while (lx >= 0 && !seen[py * W + lx] && match((py * W + lx) * 4)) lx--; lx++;
+    let up = false, dn = false;
+    for (let cx = lx; cx < W; cx++) {
+      const k = py * W + cx; if (seen[k] || !match(k * 4)) break;
+      seen[k] = 1; d[k * 4] = fr; d[k * 4 + 1] = fg; d[k * 4 + 2] = fb; d[k * 4 + 3] = 255;
+      if (py > 0) { const k2 = k - W; if (!seen[k2] && match(k2 * 4)) { if (!up) { st.push(cx, py - 1); up = true; } } else up = false; }
+      if (py < H - 1) { const k2 = k + W; if (!seen[k2] && match(k2 * 4)) { if (!dn) { st.push(cx, py + 1); dn = true; } } else dn = false; }
+    }
+  }
+  c.putImageData(img, 0, 0); return true;
+}
+function drips(x, y, col) {
+  for (let i = 0; i < 7; i++) {
+    const dx = x + R(-90, 90), len = R(30, 160), w = R(4, 11);
+    line(c, dx, y, dx + R(-4, 4), y + len, w, col);
+    c.fillStyle = col; c.beginPath(); c.arc(dx, y + len, w * 0.9, 0, 7); c.fill();
+  }
+}
+const PHRASES = ['nice.', 'is that a horse?', 'my 5 year old could do this', 'ART', 'help', 'sponsored by beans', 'no', 'wow. just wow.', 'this is fine', 'i am the captain now',
+  'needs more mustache', 'BEHOLD', '$4,000,000', '(crying)', 'probably a duck', 'abstract-ish', 'Untitled #47', 'ok', 'certified bad', 'the eyes follow you'];
+function stampText(x, y, s, col, txt) {
+  c.save(); c.translate(x, y); c.rotate(R(-0.2, 0.2));
+  c.font = `700 ${s}px "Comic Neue", "Comic Sans MS", cursive`; c.fillStyle = col; c.textAlign = 'left'; c.textBaseline = 'middle';
+  c.fillText(txt, 0, 0); c.restore();
+}
+
+/* ---------------- autocorrect text ---------------- */
+const AUTO = { the: 'teh', you: 'u', your: "you're", "you're": 'your', art: 'fart', good: 'goob', love: 'loaf', hello: 'hell yo', hi: 'hey duck', nice: 'nice (sarcastic)',
+  my: "my dad's", work: 'twerk', paint: 'pain', beautiful: 'beautifart', happy: 'damp', dog: 'duck', cat: 'duck', house: 'shed', sun: 'big lamp', friend: 'nemesis',
+  boss: 'big baby', best: 'beast', great: 'grate', cool: 'moist', yes: 'no', no: 'yes', help: 'halp', please: 'pls', thanks: 'thx i guess', sorry: 'not sorry', me: 'the duck', i: 'I, a duck,' };
+const RANDO = ['duck', 'beans', 'fart', 'moist', 'ducking', 'haunted', 'mustache', 'soup', 'gravy'];
+function autocorrect(s) {
+  let changed = false;
+  const out = s.split(/(\s+)/).map(tok => {
+    const m = tok.match(/^([^A-Za-z']*)([A-Za-z']+)(.*)$/); if (!m) return tok;
+    const [, pre, word, post] = m, lw = word.toLowerCase();
+    if (AUTO[lw] && Math.random() < 0.75) { changed = true; return pre + AUTO[lw] + post; }
+    if (Math.random() < 0.12) { changed = true; return pre + pick(RANDO) + post; }
+    return tok;
+  });
+  if (!changed) { const idx = out.map((t, i) => /[A-Za-z]/.test(t) ? i : -1).filter(i => i >= 0); if (idx.length) out[pick(idx)] = 'duck'; else out.push(' duck'); }
+  return out.join('');
+}
+let textEl = null, textAt = null;
+function openText(p) {
+  const inp = document.createElement('input');
+  inp.type = 'text'; inp.id = 'textEntry'; inp.className = 'text-entry'; inp.placeholder = 'Type, then press Enter'; inp.maxLength = 80;
+  inp.setAttribute('aria-label', 'Text to add'); inp.style.left = (p.x / W * 100) + '%'; inp.style.top = (p.y / H * 100) + '%';
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); commitText(); } else if (e.key === 'Escape') cancelText(); });
+  inp.addEventListener('blur', () => setTimeout(commitText, 0));
+  $('sheet').appendChild(inp); inp.focus(); textEl = inp; textAt = p;
+  say('Type something. Press Enter. Accept the consequences.');
+}
+function cancelText() { if (!textEl) return; const el = textEl; textEl = null; el.remove(); }
+function commitText() {
+  if (!textEl) return;
+  const el = textEl, raw = el.value.trim(); textEl = null; el.remove();
+  pushHistory();
+  const fs = [26, 42, 72][sizeIdx];
+  if (!raw) { stampText(textAt.x, textAt.y, fs, color, pick(PHRASES)); say('You said nothing, so I said something.'); return; }
+  const out = autocorrect(raw);
+  stampText(textAt.x, textAt.y, fs, color, out);
+  for (let i = 0; i < Math.min(8, out.length); i++) tone('square', R(300, 600), R(200, 300), 0.04, 0.08, i * 0.05);
+  say(`Autocorrected "${raw}" to "${out}". You're welcome.`); ach('auto');
+}
+
+/* ---------------- pointer handling ---------------- */
+let down = false, last = null, start = null, dist = 0, lastFart = 0, lastQuack = 0, tick = 0, sprayTimer = 0, cur = null;
+function pos(e) { const r = main.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+function sprayDucks(p) {
+  const spread = [38, 60, 100][sizeIdx], n = [2, 3, 4][sizeIdx];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283, rr = R(0, spread);
+    c.save(); c.translate(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr); c.rotate(R(-0.6, 0.6));
+    c.font = `${R(14, 28) * [1, 1.4, 2][sizeIdx] | 0}px serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🦆', 0, 0); c.restore();
+    ducksSprayed++;
+  }
+  const now = performance.now(); if (now - lastQuack > 260) { quack(); lastQuack = now; }
+}
+const eraserW = () => [22, 36, 64][sizeIdx];
+function eraserGhost(p) {
+  const ex = W - p.x, ey = H - p.y, r = eraserW() / 2;
+  preview = () => { f.strokeStyle = '#ed1c24'; f.lineWidth = 2; f.setLineDash([5, 4]); f.beginPath(); f.arc(ex, ey, r, 0, 7); f.stroke(); f.setLineDash([]); };
+  kick();
+}
+function rectPts(a, b) { return [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y)]; }
+function noodlePath(ctx, a, b, now) {
+  const dd = Math.hypot(b.x - a.x, b.y - a.y);
+  ctx.strokeStyle = color; ctx.lineWidth = sz() + 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y);
+  ctx.quadraticCurveTo((a.x + b.x) / 2 + Math.sin(now / 90) * 18, (a.y + b.y) / 2 + dd * 0.45 + Math.cos(now / 70) * 12, b.x, b.y); ctx.stroke();
+}
+
+main.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const p = pos(e);
+  if (textEl) { commitText(); return; }
+  if (saver) return;
+  if (fly && Math.hypot(p.x - fly.x, p.y - fly.y) < 32) { swat(); return; }
+  main.setPointerCapture(e.pointerId);
+  if (tool !== 'eyedrop' && tool !== 'text') pushHistory();
+  down = true; last = p; start = p; cur = p; dist = 0; tick = 0;
+  switch (tool) {
+    case 'pencil': line(c, p.x, p.y, p.x + 0.1, p.y, sz(), color); fart(0.3); break;
+    case 'brush': break;
+    case 'rect': preview = () => { f.strokeStyle = color; f.lineWidth = sz(); f.strokeRect(...rectPts(start, cur)); }; kick(); break;
+    case 'duck': sprayDucks(p); sprayTimer = setInterval(() => cur && sprayDucks(cur), 70); break;
+    case 'bucket':
+      if (floodFill(p.x, p.y, color)) { drips(p.x, p.y, color); glug(); say(pick(['Filled. Also spilled.', 'Regret dispensed.', 'Oops. Bucket tipped.'])); }
+      else { hmm(); say('That area is already that color. The bucket is judging you.'); }
+      break;
+    case 'eraser': eraserGhost(p); line(c, W - p.x, H - p.y, W - p.x + 0.1, H - p.y, eraserW(), '#ffffff'); say('Erasing... somewhere.'); break;
+    case 'noodle': preview = now => noodlePath(f, start, cur, now); kick(); break;
+    case 'text': down = false; openText(p); break;
+    case 'eyedrop': {
+      const d = c.getImageData(p.x | 0, p.y | 0, 1, 1).data, hex = rgbHex(d[0], d[1], d[2]), nn = nearest(hex);
+      const name = nn.dist < 12 ? nn.name : `${nn.name}-adjacent`;
+      setColor(hex, name); tone('triangle', 1200, 500, 0.12, 0.2); say(`Yoink. Stole "${name}".`); down = false; break;
+    }
+    case 'stache': addStache(p.x, p.y, R(0.5, 1.2) * [0.7, 1.2, 2][sizeIdx], color); hmm(); say(pick(['Distinguished.', 'Magnificent.', 'Hmm, yes. Quite.'])); break;
+    case 'vac':
+      if (vacs.length >= 6) { hmm(); say('Robo-Vac union rules: six at a time, maximum.'); break; }
+      vacs.push({ x: p.x, y: p.y, a: R(0, 6.28), life: 600, lastBump: 0 }); beep(); kick();
+      say('Robo-Vac deployed. It will now clean whatever it wants.');
+      if (vacs.length >= 3) { ach('takeover'); duck("They're unionizing."); }
+      break;
+    case 'firework':
+      rockets.push({ x: p.x, y: H + 10, ty: p.y, col: color }); tone('sine', 500, 1900, Math.max(0.2, (H - p.y) / 9 / 60), 0.12); kick();
+      say('Fwoooosh.'); break;
+    case 'dynamite': bombs.push({ x: p.x, y: p.y, t: performance.now() + 900, icon: '🧨', size: 42, fn: (x, y) => explode(x, y, R(0.8, 1.4)) }); hiss(0.9); say('Fuse lit. Stand back.'); kick(); break;
+    case 'nuke': bombs.push({ x: p.x, y: p.y, t: performance.now() + 2200, icon: '☢️', size: 56, label: true, fn: nuke }); siren(); say('Clearing canvas. Please evacuate the canvas.'); duck('Oh no. Oh no no no.'); kick(); break;
+  }
+});
+main.addEventListener('pointermove', e => {
+  const p = pos(e); cur = p;
+  $('coords').textContent = `x ${(p.x / 17.8).toFixed(1)}, y ${(p.y / 17.8).toFixed(1)} bananas`;
+  if (!down) return;
+  const d = Math.hypot(p.x - last.x, p.y - last.y);
+  switch (tool) {
+    case 'pencil': {
+      line(c, last.x, last.y, p.x, p.y, sz(), color); dist += d;
+      const now = performance.now();
+      if (dist > 45 && now - lastFart > 120) { fart(Math.min(1, d / 25) * 0.4 + 0.15); dist = 0; lastFart = now; }
+      break;
+    }
+    case 'brush': {
+      tick++;
+      const base = [5, 12, 24][sizeIdx];
+      const off = q => ({ x: q.x + Math.sin(tick * 0.17) * 16 + R(-3, 3), y: q.y + Math.cos(tick * 0.12) * 14 + R(-3, 3) });
+      const a = off(last), b = off(p);
+      c.globalAlpha = 0.85; line(c, a.x, a.y, b.x, b.y, base + Math.sin(tick * 0.3) * base * 0.7, color); c.globalAlpha = 1;
+      break;
+    }
+    case 'eraser': line(c, W - last.x, H - last.y, W - p.x, H - p.y, eraserW(), '#ffffff'); eraserGhost(p); dist += d; if (dist > 80) { squeak(); dist = 0; } break;
+  }
+  last = p;
+});
+function endStroke() {
+  if (!down) return; down = false; dirty = true; clearInterval(sprayTimer);
+  switch (tool) {
+    case 'pencil': fart(1.3); say(pick(['A beautiful line. A beautiful smell.', 'Pfffrrt. Stroke complete.', 'The room has been informed.'])); break;
+    case 'brush': if (Math.random() < 0.6) burp(); say(pick(['*hic*', 'Drunk Brush would like to talk about its ex.', 'Wobbly, but heartfelt.'])); break;
+    case 'eraser': preview = null; break;
+    case 'noodle': noodlePath(c, start, cur, performance.now()); preview = null; boing(); say('Perfectly straight. Do not check.'); break;
+    case 'rect': {
+      preview = null;
+      const [x, y, w, h] = rectPts(start, cur); if (w < 3 && h < 3) break;
+      c.strokeStyle = color; c.lineWidth = sz(); c.lineJoin = 'miter';
+      if (Math.random() < 0.1) {
+        c.beginPath(); c.moveTo(x, y + h); c.lineTo(x + w / 2, y); c.lineTo(x + w, y + h); c.closePath(); c.stroke();
+        boing(); say('The rectangle identifies as a triangle today. Please respect that.');
+      } else {
+        c.strokeRect(x, y, w, h); tone('sine', 660, 660, 0.08, 0.12); ach('sober');
+        say(pick(['A rectangle. A real one. Unsettling.', 'Four corners. All present. Suspicious.', 'Rectangle drawn correctly. Please report this bug.']));
+      }
+      break;
+    }
+  }
+  if (Math.random() < 0.18) duck(pick(DUCK));
+}
+main.addEventListener('pointerup', endStroke);
+main.addEventListener('pointercancel', endStroke);
+
+/* ---------------- images in: open, paste, drop ---------------- */
+function loadImage(file) {
+  if (!file || !/^image\//.test(file.type)) { hmm(); say("That's not a picture. Pain't only ruins pictures."); return; }
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    pushHistory();
+    const s = Math.min(W / img.width, H / img.height), w = img.width * s, h = img.height * s;
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    URL.revokeObjectURL(url);
+    const nm = (file.name || 'pasted image').slice(0, 40);
+    $('docname').textContent = `${nm} (vandalized) - Pain't`;
+    say('Image loaded. Let the vandalism begin.'); duck("Oh good, a real photo. Let's ruin it. Try the mustache. Then the dynamite."); ach('deface'); ding();
+  };
+  img.onerror = () => { hmm(); say("Couldn't read that image. It may be too powerful."); };
+  img.src = url;
+}
+$('fileIn').addEventListener('change', e => { loadImage(e.target.files[0]); e.target.value = ''; });
+document.addEventListener('paste', e => {
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  const item = [...(e.clipboardData ? e.clipboardData.items : [])].find(i => i.type.startsWith('image/'));
+  if (item) { e.preventDefault(); loadImage(item.getAsFile()); }
+});
+const stage = $('stage');
+stage.addEventListener('dragover', e => { e.preventDefault(); stage.classList.add('dropping'); });
+stage.addEventListener('dragleave', () => stage.classList.remove('dropping'));
+stage.addEventListener('drop', e => { e.preventDefault(); stage.classList.remove('dropping'); loadImage(e.dataTransfer.files[0]); });
+
+/* ---------------- undo / redo (they work, mostly) ---------------- */
+function sabotage() {
+  pushHistory(); snapshot(); ding(); ach('victim');
+  const n = Math.random() * 5 | 0;
+  if (n === 0) { c.save(); c.translate(0, H); c.scale(1, -1); c.drawImage(tmp, 0, 0); c.restore(); say('Undid gravity.'); }
+  else if (n === 1) { c.save(); c.translate(W, H); c.rotate(Math.PI); c.drawImage(tmp, 0, 0); c.restore(); say('Undid... Australia?'); }
+  else if (n === 2) { invert(); say('Undid the colors.'); }
+  else if (n === 3) { addStache(R(150, W - 150), R(120, H - 120), R(1.5, 3), color); say('Undo replaced with mustache. Upgrade.'); }
+  else { stampText(W / 2 - 200, H / 2, 90, '#ed1c24', 'NO.'); say("Undo is not a feature. It's a mindset."); }
+  duck(pick(["Undo? In THIS economy?", "I undid it differently. You're welcome.", "Press it again. I dare you. It might even work."]));
+}
+function undo() {
+  if (!history.length) { hmm(); say('Nothing to undo. Your life choices remain.'); return; }
+  if (Math.random() < 0.2) { sabotage(); return; }
+  redoStack.push(c.getImageData(0, 0, W, H)); c.putImageData(history.pop(), 0, 0); dirty = true;
+  tone('sine', 700, 400, 0.1, 0.15);
+  say(pick(['Undone. Suspiciously normal.', 'Undo worked. Please report this bug.', 'Reverted. The duck is disappointed.']));
+}
+function redo() {
+  if (!redoStack.length) { slide(); pushHistory(); stampText(R(150, W - 400), R(150, H - 150), 52, color, pick(PHRASES)); say('Nothing to redo, so I redid something. Not your thing. A thing.'); return; }
+  history.push(c.getImageData(0, 0, W, H)); c.putImageData(redoStack.pop(), 0, 0); dirty = true;
+  tone('sine', 400, 700, 0.1, 0.15); say('Redone. As you were.');
+}
+
+/* ---------------- appraisal (the duck is a licensed appraiser, allegedly) ---------------- */
+function appraise() {
+  const d = c.getImageData(0, 0, W, H).data, buckets = new Map(); let ink = 0;
+  for (let i = 0; i < d.length; i += 16) {
+    const r = d[i], g = d[i + 1], b = d[i + 2]; if (r > 238 && g > 238 && b > 238) continue;
+    ink++; const key = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4); buckets.set(key, (buckets.get(key) || 0) + 1);
+  }
+  const cov = ink / (d.length / 16);
+  let dom = null, dc = 0; buckets.forEach((v, k) => { if (v > dc) { dc = v; dom = k; } });
+  const domName = dom == null ? 'Nothing (vacant lot)' : nearest(rgbHex(((dom >> 8) & 15) * 17, ((dom >> 4) & 15) * 17, (dom & 15) * 17)).name;
+  const unitMix = [...buckets.values()].filter(v => v > 25).length;
+  const value = Math.max(0.02, cov * 2400 + unitMix * 41 + mustaches * 350 + farts * 2.5 + ducksSprayed * 1.5 - explosions * 180);
+  const cap = R(6.1, 9.4), noi = value * cap / 100;
+  const comps = [
+    ['Refrigerator drawing, 3 magnets, minor juice damage', 0.25],
+    ['Gas station bathroom mural, "as is"', 41],
+    ['Napkin sketch, lightly used', 0.03],
+    ['Motel painting of a boat, bolted to wall', 12.5],
+    ['Courtroom sketch of a raccoon', 88],
+  ].sort(() => Math.random() - 0.5).slice(0, 3);
+  const rows = [
+    ['Subject property', esc($('docname').textContent.replace(" - Pain't", ''))],
+    ['Property type', 'Mixed-use (art / crime scene)'],
+    ['Zoning', pick(['R-FART', 'C-2 Commercial Duck', 'PUD (Planned Unhinged Development)'])],
+    ['Occupancy (ink coverage)', (cov * 100).toFixed(1) + '%'],
+    ['Unit mix (distinct colors)', unitMix],
+    ['Dominant finish', esc(domName)],
+    ['Amenities', `${mustaches} mustache${mustaches === 1 ? '' : 's'}, ${ducksSprayed} duck${ducksSprayed === 1 ? '' : 's'}`],
+    ['Environmental (Phase I)', `${explosions} blast crater${explosions === 1 ? '' : 's'}; ${farts} documented gas events`],
+    ['Comparable sales', comps.map(([n, v]) => `${n}: ${money(v)}`).join('<br>')],
+    ['Cap rate', cap.toFixed(2) + '%'],
+    ['NOI', money(noi) + ' / yr (licensing to a cereal box)'],
+    ['Highest and best use', pick(['Kindling', 'Placemat', 'Evidence', 'Bird cage liner', 'NFT (2021 only)', 'Hostage photo'])],
+    ['Indicated value', `<span class="val">${money(value)}</span>`],
+  ];
+  dialog({
+    title: 'Appraisal Report', icon: '🏢', wide: true,
+    html: `<p><b>Prepared by Duckworth, MAI</b> (Mallard Appraisal Institute). Measured from your actual canvas; valued using no recognized method.</p>
+      <div class="report-wrap"><table class="report">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table></div>`,
+    buttons: [{ label: 'Appeal', fn: () => { say('Appeal denied. The duck has spoken.'); quack(); } }, { label: 'Accept' }],
+  });
+  ach('mai'); say('Appraisal complete. The bank has stopped returning our calls.');
+}
+
+const HELP = [
+  "Have you tried being better at drawing?",
+  "To draw a circle, think about a circle very hard.",
+  "Pain't does not support layers. It supports regret, which is similar.",
+  "Pressing Ctrl+S harder does not make it save more.",
+  "If your drawing looks bad, add a mustache. If it still looks bad, add dynamite.",
+  "The Wrong Eraser erases the exact opposite point of the canvas. Aim accordingly.",
+  "Duck Spray contains real ducks. Do not spray near bread.",
+  "You can paste or drag a photo onto the canvas. Your coworkers will understand.",
+  "Undo works 80% of the time. The other 20% is character building.",
+  "Your art autosaves in this browser. Reload the page and it comes back. Like a rash.",
+  "Thickness affects most tools. Log-sized Duck Spray is a war crime.",
+];
+const ACTIONS = {
+  newCalm: () => { pushHistory(); c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); $('docname').textContent = "untitled_FINAL_final3.bmp - Pain't"; ding(); say('Blank canvas. Very brave. Very boring.'); duck('Coward. The nuclear option was right there.'); },
+  new: () => { pushHistory(); bombs.push({ x: W / 2, y: H / 2, t: performance.now() + 2200, icon: '☢️', size: 64, label: true, fn: nuke }); siren(); say('New file requested. Removing old file the hard way.'); kick(); },
+  open: () => $('fileIn').click(),
+  save: saveDialog,
+  exit: exitDialog,
+  undo, redo,
+  melt: () => { pushHistory(); melting = 110; slide(); say('Melting. It was always going to end this way.'); duck("Is it hot in here, or is it your art?"); kick(); },
+  quake: () => { pushHistory(); quaking = 45; boom(0.7); shake(2); say('Magnitude 7.1 on the Richter scale. Magnitude 2 on the art scale.'); kick(); },
+  saver: () => { startSaver(); },
+  gravity: () => { pushHistory(); gravity = 260; tone('sine', 900, 60, 2.5, 0.3); boom(0.5); ach('newton'); say('Gravity enabled. Your art has realized it is heavy.'); duck('Everything falls eventually. Mostly your art.'); kick(); },
+  invert: () => { pushHistory(); invert(); ding(); say('Colors inverted. Still bad, but backwards.'); },
+  stacheall: () => { pushHistory(); for (let i = 0; i < 12; i++) addStache(R(60, W - 60), R(40, H - 40), R(0.4, 1.3), '#000000'); hmm(); say('Everything has been mustached.'); },
+  carpet: () => { pushHistory(); for (let i = 0; i < 6; i++) bombs.push({ x: R(80, W - 80), y: R(60, H - 60), t: performance.now() + 500 + i * 280, icon: '🧨', size: 36, fn: (x, y) => explode(x, y, R(0.7, 1.1)) }); hiss(2.2); say('Carpet bombing in progress. Please hold.'); kick(); },
+  appraise,
+  help: () => dialog({ title: "Pain't Help", icon: '❓', html: `<p><b>Tip of the day:</b></p><p>${pick(HELP)}</p>`, buttons: [{ label: 'Another tip', fn: () => setTimeout(ACTIONS.help, 50) }, { label: 'OK' }] }),
+  achievements: () => dialog({
+    title: `Achievements (${got.size}/${Object.keys(ACH).length})`, icon: '🏆',
+    html: `<ul class="achs">${Object.entries(ACH).map(([id, [n, d]]) => got.has(id) ? `<li><span>✔</span><span><b>${n}</b> ${d}</span></li>` : `<li class="locked"><span>🔒</span><span><b>???</b> ${d}</span></li>`).join('')}</ul>`,
+    buttons: [{ label: 'OK' }],
+  }),
+  about: () => dialog({ title: "About Pain't", icon: '🎨', html: `<p><b>Pain't</b> version 0.0.2 beta (forever)</p><p>Licensed to: whoever is holding the mouse<br>Memory: 640K of farts<br>Now with 30% more function and 100% more fly</p>`, buttons: [{ label: 'OK', dodge: 1 }] }),
+};
+
+/* ---------------- dialogs ---------------- */
+const overlay = $('overlay');
+function dialog({ title, icon = '⚠️', html, buttons = [{ label: 'OK' }], wide = false }) {
+  $('dlgTitle').textContent = title; $('dlgIcon').textContent = icon; $('dlgText').innerHTML = html;
+  $('dialog').classList.toggle('wide', wide);
+  const bx = $('dlgBtns'); bx.innerHTML = '';
+  buttons.forEach(b => {
+    const el = document.createElement('button'); el.className = 'bevel-out'; el.textContent = b.label;
+    let dodges = b.dodge || 0;
+    el.addEventListener('pointerenter', e => {
+      if (dodges > 0 && e.pointerType === 'mouse') { dodges--; el.style.transform = `translate(${R(-110, 110) | 0}px, ${R(-40, 30) | 0}px)`; tone('sine', 900, 1500, 0.1, 0.15); }
+    });
+    el.addEventListener('click', () => { if (!b.keep) closeDialog(); b.fn && b.fn(); });
+    bx.appendChild(el);
+  });
+  overlay.hidden = false; ding();
+  const first = bx.querySelector('button'); first && first.focus();
+}
+function closeDialog() { overlay.hidden = true; clearInterval(saveTimer); }
+$('dlgX').addEventListener('click', closeDialog);
+overlay.addEventListener('keydown', e => { if (e.key === 'Escape') closeDialog(); });
+
+let saveTimer = 0;
+function saveDialog() {
+  dialog({ title: 'Save As', icon: '💾', html: `<p id="saveMsg">Saving to Floppy Drive (A:)…</p><div class="progress bevel-in"><div id="bar"></div></div>`, buttons: [{ label: 'Cancel', fn: () => say('Save cancelled. It was never going to work.') }] });
+  let pct = 0, phase = 0;
+  saveTimer = setInterval(() => {
+    const bar = $('bar'), m = $('saveMsg'); if (!bar) return clearInterval(saveTimer);
+    if (phase === 0) { pct += R(2, 9); if (pct >= 99) { pct = 99; phase = 1; m.textContent = '99%. Almost there…'; } }
+    else if (phase < 12) { phase++; if (phase === 6) m.textContent = '99%. Any second now…'; }
+    else if (phase === 12) { pct = 4; phase = 13; m.textContent = 'Disk is full of soup. Retrying…'; fart(1.5); }
+    else if (phase < 30) { phase++; pct += 1.5; }
+    else {
+      clearInterval(saveTimer); ach('shadow');
+      dialog({ title: 'Save Complete', icon: '👻', html: `<p>Your masterpiece has been saved to <b>the Shadow Realm</b>.</p><p>It cannot be retrieved. This is for the best.</p>`,
+        buttons: [{ label: 'OK', dodge: 2 }, { label: 'Retrieve it anyway', fn: () => setTimeout(showExport, 50) }] });
+      say('File saved to the Shadow Realm.'); return;
+    }
+    bar.style.width = pct + '%';
+  }, 110);
+}
+function showExport() {
+  dialog({ title: 'Retrieved from the Shadow Realm', icon: '🖼️', wide: true,
+    html: `<p>Fine. Here it is. Right-click the picture and choose <b>Save Image As</b>, or long-press it on a phone.</p><img id="exportImg" alt="Your drawing, as a PNG image">`,
+    buttons: [{ label: 'Done' }] });
+  $('exportImg').src = main.toDataURL('image/png');
+  duck('It smells a little like the Shadow Realm now. That will fade.');
+}
+function exitDialog() {
+  dialog({ title: "Exit Pain't", icon: '🚫', html: `<p>You can't leave. Pain't is a lifestyle.</p><p>Your unsaved changes will be read aloud at your funeral.</p>`,
+    buttons: [{ label: 'Fine', fn: () => say('Glad you came around.') }, { label: 'Explode instead', fn: () => { pushHistory(); explode(W / 2, H / 2, 2.2); } }] });
+}
+
+/* ---------------- menus ---------------- */
+const menus = [...document.querySelectorAll('.menu')];
+function closeMenus() { menus.forEach(m => { m.querySelector('.dropdown').hidden = true; m.firstElementChild.setAttribute('aria-expanded', 'false'); }); }
+menus.forEach(m => {
+  const btn = m.firstElementChild, dd = m.querySelector('.dropdown');
+  btn.addEventListener('click', e => { e.stopPropagation(); const open = dd.hidden; closeMenus(); dd.hidden = !open; btn.setAttribute('aria-expanded', open); tone('sine', 300, 200, 0.05, 0.12); });
+  btn.addEventListener('pointerenter', () => { if (menus.some(o => !o.querySelector('.dropdown').hidden) && dd.hidden) btn.click(); });
+  dd.addEventListener('click', e => { const b = e.target.closest('button[data-act]'); if (!b) return; e.stopPropagation(); closeMenus(); ACTIONS[b.dataset.act](); });
+});
+document.addEventListener('click', closeMenus);
+
+$('mute').addEventListener('click', e => {
+  muted = !muted; e.currentTarget.textContent = muted ? 'Sound: OFF' : 'Sound: ON'; e.currentTarget.setAttribute('aria-pressed', muted);
+  if (muted && fly) { stopBuzz(fly.buzz); fly.buzz = null; }
+  say(muted ? 'Sound off. The farts continue silently. Spiritually.' : 'Sound on. Brace yourself.'); if (!muted) fart(0.6);
+});
+
+/* ---------------- title bar shenanigans ---------------- */
+const closeBtn = $('btnClose'); let closeDodges = 0;
+closeBtn.addEventListener('pointerenter', e => {
+  if (e.pointerType !== 'mouse' || closeDodges > 7) return;
+  closeDodges++; closeBtn.style.transform = `translate(${-R(30, 220) | 0}px, ${R(-2, 2) | 0}px)`;
+  tone('sine', 900, 1600, 0.08, 0.12);
+  if (closeDodges === 3) duck("Where do you think you're going?");
+  if (closeDodges === 5) ach('dodge');
+  setTimeout(() => { closeBtn.style.transform = ''; }, 1400);
+});
+closeBtn.addEventListener('click', exitDialog);
+$('btnMin').addEventListener('click', () => { win.classList.remove('minimizing'); void win.offsetWidth; win.classList.add('minimizing'); slide(); say('Minimized. Then un-minimized. You need me.'); });
+$('btnMax').addEventListener('click', () => { win.classList.remove('squish'); void win.offsetWidth; win.classList.add('squish'); boing(); say("It's already as big as it's going to get."); });
+
+$('duck').addEventListener('click', () => { quack(); duck(pick(DUCK)); });
+
+document.addEventListener('keydown', e => {
+  if (dismissBsod()) { e.preventDefault(); return; }
+  const typing = document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'text';
+  if (typing) return;
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if (mod && k === 'y') { e.preventDefault(); redo(); }
+  else if (mod && k === 's') { e.preventDefault(); saveDialog(); }
+  else if (mod && k === 'o') { e.preventDefault(); $('fileIn').click(); }
+  else if (!mod && !e.altKey && /^[0-9]$/.test(e.key) && overlay.hidden) { setTool(TOOLS[(+e.key + 9) % 10].id); }
+});
+
+/* idle heckling */
+setInterval(() => { if (!down && overlay.hidden && !saver && $('bubble').hidden) duck(pick(DUCK)); }, 22000);
+
+/* ---------------- the starting masterpiece ---------------- */
+function sample() {
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#22b14c'; c.beginPath(); c.moveTo(0, 470); for (let x = 0; x <= W; x += 40) c.lineTo(x, 470 + Math.sin(x * 0.03) * 10); c.lineTo(W, H); c.lineTo(0, H); c.fill();
+  c.fillStyle = '#fff200'; c.beginPath(); c.arc(810, 110, 56, 0, 7); c.fill();
+  for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283 + 0.2; line(c, 810 + Math.cos(a) * 66, 110 + Math.sin(a) * 66, 810 + Math.cos(a) * (90 + (i % 3) * 18), 110 + Math.sin(a) * (90 + (i % 2) * 22), 6, '#ffc90e'); }
+  c.fillStyle = '#000'; c.beginPath(); c.arc(792, 98, 5, 0, 7); c.arc(830, 96, 5, 0, 7); c.fill();
+  mustache(c, 811, 128, 0.55, '#000000');
+  c.fillStyle = '#b97a57'; c.beginPath(); c.moveTo(190, 470); c.lineTo(205, 300); c.lineTo(400, 312); c.lineTo(392, 470); c.fill();
+  c.fillStyle = '#ed1c24'; c.beginPath(); c.moveTo(170, 312); c.lineTo(318, 196); c.lineTo(428, 320); c.fill();
+  c.fillStyle = '#6b4226'; c.fillRect(270, 395, 52, 75);
+  c.fillStyle = '#99d9ea'; c.fillRect(218, 335, 44, 40); c.fillRect(335, 340, 40, 44);
+  line(c, 240, 335, 240, 375, 3, '#000'); line(c, 355, 340, 355, 384, 3, '#000');
+  c.fillStyle = '#7f7f7f'; c.fillRect(360, 225, 26, 55);
+  c.fillStyle = 'rgba(181,230,29,.75)'; [[372, 200, 16], [388, 172, 22], [410, 140, 28]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
+  const px = 560; c.strokeStyle = '#000'; c.lineWidth = 4; c.lineCap = 'round';
+  c.beginPath(); c.arc(px, 330, 22, 0, 7); c.stroke();
+  line(c, px, 352, px, 420, 4, '#000'); line(c, px, 372, px - 40, 350, 4, '#000'); line(c, px, 372, px + 46, 395, 4, '#000');
+  line(c, px, 420, px - 26, 466, 4, '#000'); line(c, px, 420, px + 28, 466, 4, '#000');
+  mustache(c, px, 338, 0.3, '#000000');
+  c.save(); c.font = '30px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🦆', 680, 450); c.fillText('🦆', 716, 458); c.restore();
+  c.save(); c.font = '700 40px "Comic Neue", "Comic Sans MS", cursive'; c.fillStyle = '#3f48cc'; c.translate(90, 90); c.rotate(-0.06); c.fillText('my masterpiece', 0, 0);
+  c.font = '700 20px "Comic Neue", "Comic Sans MS", cursive'; c.fillStyle = '#ed1c24'; c.fillText('(please do not explode)', 30, 34); c.restore();
+}
+c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+function boot() {
+  const saved = store.get('paint-autosave');
+  if (!saved) { sample(); return; }
+  const img = new Image();
+  img.onload = () => { c.drawImage(img, 0, 0); say('Restored your previous crimes from autosave.'); };
+  img.onerror = sample;
+  img.src = saved;
+}
+const fontWait = document.fonts && document.fonts.load ? document.fonts.load('700 40px "Comic Neue"') : Promise.resolve();
+Promise.race([fontWait, new Promise(r => setTimeout(r, 1500))]).then(boot, boot);
+})();
+</script>
+
+</body></html>
